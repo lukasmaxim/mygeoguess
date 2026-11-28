@@ -14,6 +14,8 @@ export default {
   name: "Google Street View",
   blurb: "Google's 360° street imagery. Best coverage. Needs a Maps JavaScript API key with billing (5 000 free loads/month).",
   linkLabel: "Open in Google Maps",
+  // Google Cloud offers no per-month cap for Dynamic Street View, so the app enforces one.
+  metered: { unit: "Street View loads", defaultCap: 4500, freeTier: 5000 },
   key: {
     label: "Maps JavaScript API key",
     help: "https://developers.google.com/maps/documentation/javascript/get-api-key",

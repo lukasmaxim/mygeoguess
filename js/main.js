@@ -1,7 +1,8 @@
 import { $, fmt, shuffle } from "./util.js";
 import { MAX_POINTS, REGIONS, distanceParts, haversineKm, randomPoint, scoreFor } from "./geo.js";
 import { MOVEMENT, ROUND_OPTIONS, TIME_OPTIONS, best, configToQuery, keys, loadConfig, loadLocalConfig, sanitize, saveConfig } from "./config.js";
-import { SOURCES, SOURCE_BY_ID, SOURCE_IDS, sourceReady } from "./sources/index.js";
+import { SOURCES, SOURCE_BY_ID, SOURCE_IDS, meterCap, meterLeft, sourceReady } from "./sources/index.js";
+import { nextMonthStart, stats, usage } from "./usage.js";
 import { drawPair, fit, makeMap, pinIcon } from "./maps.js";
 
 const ATTEMPTS_PER_SOURCE = 12;
@@ -88,7 +89,7 @@ function updateSetupInfo() {
   el.ledgerMax.textContent = fmt(c.rounds * MAX_POINTS);
   const b = best.get(c);
   el.best.textContent = b ? fmt(b) : "—";
-  el.fieldNo.textContent = String(Number(localStorage.getItem("plotted.games") || 0) + 1).padStart(3, "0");
+  el.fieldNo.textContent = String(stats.get().games + 1).padStart(3, "0");
 }
 
 el.setup.addEventListener("change", (e) => {
@@ -155,6 +156,79 @@ el.keysDialog.addEventListener("close", () => {
   renderSetup();
 });
 
+// ---------- Stats for nerds ----------
+const nerdDialog = $("nerd-dialog");
+const nerdBody = $("nerd-body");
+
+function node(tag, className, text) {
+  const n = document.createElement(tag);
+  if (className) n.className = className;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function rows(pairs) {
+  const dl = node("dl", "nerd-grid");
+  for (const [k, v] of pairs) dl.append(node("dt", "", k), node("dd", "", v));
+  return dl;
+}
+
+function renderNerd() {
+  const parts = [];
+  const resets = nextMonthStart().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  for (const s of SOURCES.filter((src) => src.metered)) {
+    const used = usage.used(s.id), cap = meterCap(s), left = meterLeft(s);
+    parts.push(node("h3", "nerd-head", `${s.name} — ${s.metered.unit}`));
+    const meter = node("div", "meter nerd-meter");
+    const fill = node("div", "meter-fill");
+    fill.style.width = `${Math.min(100, (used / cap) * 100)}%`;
+    meter.append(fill);
+    const capInput = Object.assign(document.createElement("input"), {
+      type: "number", name: `cap-${s.id}`, min: 0, max: 100000, step: 1, value: cap, required: true,
+    });
+    const capRow = node("label", "nerd-cap", "Monthly cap ");
+    capRow.append(capInput, node("small", "", `Google's free tier: ${fmt(s.metered.freeTier)}/month`));
+    parts.push(
+      rows([
+        ["Used this month", `${fmt(used)} / ${fmt(cap)}`],
+        ["Remaining", fmt(left)],
+        ["Resets", resets],
+        ["Key", keys.get(s.id) ? "set" : "not set"],
+      ]),
+      meter, capRow,
+      node("p", "hint", "Counted in this browser only, one per panorama shown. Google Cloud Console → Metrics has the billed count."),
+    );
+  }
+  const st = stats.get();
+  parts.push(node("h3", "nerd-head", "Your record"));
+  parts.push(rows([
+    ["Expeditions", fmt(st.games)],
+    ["Plates played", fmt(st.plates)],
+    ["Plates guessed", fmt(st.guessed)],
+    ["Avg points / plate", st.plates ? fmt(st.points / st.plates) : "—"],
+    ["Avg miss", st.guessed ? distanceParts(st.km / st.guessed).join(" ") : "—"],
+    ["Bullseyes (≥ 4 990)", fmt(st.bullseyes)],
+  ]));
+  const bySource = Object.entries(st.bySource);
+  if (bySource.length) {
+    parts.push(node("h3", "nerd-head", "By source"));
+    parts.push(rows(bySource.map(([id, b]) => [SOURCE_BY_ID[id]?.name || id, `${fmt(b.plates)} plate${b.plates === 1 ? "" : "s"} · avg ${fmt(b.points / b.plates)}`])));
+  }
+  nerdBody.replaceChildren(...parts);
+}
+
+$("nerd-open").addEventListener("click", () => {
+  renderNerd();
+  nerdDialog.showModal();
+});
+
+nerdDialog.addEventListener("close", () => {
+  if (nerdDialog.returnValue !== "save") return;
+  for (const input of nerdBody.querySelectorAll("input[name^='cap-']")) {
+    usage.setCap(input.name.slice(4), Math.max(0, Math.round(Number(input.value) || 0)));
+  }
+});
+
 // ---------- Location lookup ----------
 async function findLocation() {
   const { sources, region } = state.config;
@@ -163,6 +237,10 @@ async function findLocation() {
     const source = SOURCE_BY_ID[id];
     const key = keys.get(id);
     const used = (locId) => state.used.has(`${id}:${locId}`);
+    if (source.metered && meterLeft(source) <= 0) {
+      state.failed.set(id, capMessage(source));
+      continue;
+    }
     try {
       await source.prepare?.({ key });
     } catch (e) {
@@ -185,6 +263,10 @@ async function findLocation() {
   }
   const reasons = [...state.failed.entries()].map(([id, msg]) => `${SOURCE_BY_ID[id].name}: ${msg}`);
   throw new Error(reasons.length ? reasons.join(" · ") : "No imagery found nearby. Try another area or source.");
+}
+
+function capMessage(source) {
+  return `monthly cap of ${fmt(meterCap(source))} ${source.metered.unit} reached (raise it in Stats for nerds)`;
 }
 
 function prefetch() {
@@ -261,7 +343,7 @@ function startGame() {
   Object.assign(state, { round: 0, rounds: [], next: null });
   state.used.clear();
   state.failed.clear();
-  localStorage.setItem("plotted.games", Number(localStorage.getItem("plotted.games") || 0) + 1);
+  stats.recordGame();
   el.total.textContent = "0";
   el.roundTotal.textContent = state.config.rounds;
   startRound();
@@ -305,6 +387,11 @@ async function loadRound() {
   if (token !== state.loadToken) return;
 
   const source = SOURCE_BY_ID[loc.source];
+  if (source.metered && meterLeft(source) <= 0) {
+    state.failed.set(source.id, capMessage(source));
+    loadRound();
+    return;
+  }
   const { movement } = state.config;
   const host = document.createElement("div");
   host.className = "view";
@@ -324,8 +411,11 @@ async function loadRound() {
   el.viewer.classList.toggle("locked", movement === "nmpz");
   el.zoomIn.hidden = el.zoomOut.hidden = !state.view.zoom;
   el.zoomReset.hidden = !state.view.reset;
+  if (source.metered) usage.add(source.id);
   // Credits can name places ("from Honolulu, USA"), so they wait for the result screen.
-  el.credit.textContent = source.name;
+  el.credit.textContent = source.metered
+    ? `${source.name} · ${fmt(meterLeft(source))} ${source.metered.unit} left this month`
+    : source.name;
   el.loading.classList.add("hidden");
   state.busy = false;
   startTimer();
@@ -352,6 +442,7 @@ function submitGuess() {
   const km = state.guess ? haversineKm(state.guess, { lat: loc.lat, lng: loc.lng }) : null;
   const r = { loc, guess: state.guess, km, points: km == null ? 0 : scoreFor(km, state.config.region) };
   state.rounds.push(r);
+  stats.recordPlate(loc.source, r.points, km);
   state.current = null;
   destroyView();
   el.total.textContent = fmt(state.rounds.reduce((a, b) => a + b.points, 0));

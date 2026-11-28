@@ -68,6 +68,7 @@
       <div class="plan-actions">
         <button type="submit" class="btn btn-ink" id="start-btn">Begin expedition <span aria-hidden="true">→</span></button>
         <button type="button" class="linkish" id="share-btn">Copy setup link</button>
+        <button type="button" class="linkish" id="nerd-open">Stats for nerds</button>
       </div>
     </form>
   </section>
@@ -80,6 +81,17 @@
       <div class="plan-actions">
         <button class="btn btn-ink" value="save">Save keys</button>
         <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="nerd-dialog" class="keys-dialog nerd-dialog">
+    <form method="dialog">
+      <p class="kicker">Stats for nerds</p>
+      <div id="nerd-body"></div>
+      <div class="plan-actions">
+        <button class="btn btn-ink" value="save">Save caps</button>
+        <button class="btn btn-ghost" value="close" formnovalidate>Close</button>
       </div>
     </form>
   </dialog>
