@@ -1,10 +1,12 @@
 import { $, fmt, shuffle } from "./util.js";
 import { MAX_POINTS, REGIONS, distanceParts, haversineKm, randomPoint, scoreFor } from "./geo.js";
-import { MOVEMENT, ROUND_OPTIONS, TIME_OPTIONS, best, configToQuery, keys, loadConfig, sanitize, saveConfig } from "./config.js";
+import { MOVEMENT, ROUND_OPTIONS, TIME_OPTIONS, best, configToQuery, keys, loadConfig, loadLocalConfig, sanitize, saveConfig } from "./config.js";
 import { SOURCES, SOURCE_BY_ID, SOURCE_IDS, sourceReady } from "./sources/index.js";
 import { drawPair, fit, makeMap, pinIcon } from "./maps.js";
 
 const ATTEMPTS_PER_SOURCE = 12;
+
+await loadLocalConfig();
 
 const el = {
   screens: document.querySelectorAll(".screen"),

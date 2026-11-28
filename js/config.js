@@ -53,12 +53,22 @@ export function configKey(c) {
   return [[...c.sources].sort().join("+"), c.region, c.rounds, c.timeLimit, c.movement].join("|");
 }
 
+let fileKeys = {};
+// Optional, git-ignored config.local.js: export default { keys: { google: "…", mapillary: "…" } }
+export async function loadLocalConfig() {
+  try {
+    fileKeys = (await import("../config.local.js")).default?.keys || {};
+  } catch {
+    // The file is optional.
+  }
+}
+
 export const keys = {
   all() {
     try { return JSON.parse(localStorage.getItem(KEYS_KEY)) || {}; } catch { return {}; }
   },
   get(id) {
-    return this.all()[id] || "";
+    return this.all()[id] || fileKeys[id] || "";
   },
   set(id, value) {
     const all = this.all();

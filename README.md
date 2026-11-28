@@ -14,6 +14,7 @@ Run: `python3 -m http.server 8765`, then open http://localhost:8765.
 | Mapillary | free client token | Crowd-sourced street imagery, worldwide. |
 
 Add keys with **API keys** on the setup screen. They stay in the browser's local storage.
+Or put defaults in a git-ignored `config.local.js`: `export default { keys: { google: "…", mapillary: "…" } };`
 Pick several sources to mix them: each round uses one at random, and a failing source drops out.
 
 To add a source, write a module in `js/sources/` (the interface is documented in `js/sources/index.js`) and add it to `SOURCES`.
