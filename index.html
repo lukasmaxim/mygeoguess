@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plotted — a field guide to getting lost</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..900,50;1,9..144,300..900,100&family=Martian+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Title -->
+  <section id="screen-menu" class="screen active">
+    <div class="menu-sheet">
+      <div class="stamp" aria-hidden="true">FIELD<br>No.&nbsp;<span id="field-no">001</span></div>
+      <p class="kicker">A field guide to getting lost</p>
+      <h1 class="title">Plot<em>ted</em></h1>
+      <p class="lede">You are dropped beside a stranger's photograph. Read the light, the road, the roofs, the weeds. Then put a pin where you think the camera stood.</p>
+
+      <form id="setup" class="setup">
+        <fieldset>
+          <legend>Survey area</legend>
+          <div class="chips" role="radiogroup">
+            <label><input type="radio" name="region" value="world" checked><span>World</span></label>
+            <label><input type="radio" name="region" value="europe"><span>Europe</span></label>
+            <label><input type="radio" name="region" value="americas"><span>Americas</span></label>
+            <label><input type="radio" name="region" value="asia"><span>Asia</span></label>
+            <label><input type="radio" name="region" value="africa"><span>Africa</span></label>
+            <label><input type="radio" name="region" value="oceania"><span>Oceania</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Time per plate</legend>
+          <div class="chips" role="radiogroup">
+            <label><input type="radio" name="time" value="0" checked><span>Unhurried</span></label>
+            <label><input type="radio" name="time" value="120"><span>2 min</span></label>
+            <label><input type="radio" name="time" value="60"><span>1 min</span></label>
+            <label><input type="radio" name="time" value="20"><span>20 s</span></label>
+          </div>
+        </fieldset>
+        <button type="submit" class="btn btn-ink">Begin expedition <span aria-hidden="true">→</span></button>
+      </form>
+
+      <dl class="ledger">
+        <div><dt>Plates</dt><dd>5</dd></div>
+        <div><dt>Max score</dt><dd>25 000</dd></div>
+        <div><dt>Your best</dt><dd id="best-score">—</dd></div>
+      </dl>
+      <p class="fineprint">Photographs from Wikimedia Commons contributors. Maps © OpenStreetMap contributors.</p>
+    </div>
+    <div class="menu-globe" aria-hidden="true">
+      <svg viewBox="0 0 400 400">
+        <defs>
+          <clipPath id="g"><circle cx="200" cy="200" r="170"/></clipPath>
+        </defs>
+        <circle cx="200" cy="200" r="170" class="globe-fill"/>
+        <g clip-path="url(#g)" class="globe-lines">
+          <ellipse cx="200" cy="200" rx="170" ry="30"/><ellipse cx="200" cy="200" rx="170" ry="90"/>
+          <ellipse cx="200" cy="200" rx="170" ry="140"/><line x1="30" y1="200" x2="370" y2="200"/>
+          <g class="spin"><ellipse cx="200" cy="200" rx="40" ry="170"/><ellipse cx="200" cy="200" rx="100" ry="170"/><ellipse cx="200" cy="200" rx="150" ry="170"/><line x1="200" y1="30" x2="200" y2="370"/></g>
+        </g>
+        <circle cx="200" cy="200" r="170" class="globe-rim"/>
+        <g class="globe-pin"><path d="M262 118c0-12 9-21 21-21s21 9 21 21c0 16-21 38-21 38s-21-22-21-38z"/><circle cx="283" cy="118" r="7"/></g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- Play -->
+  <section id="screen-game" class="screen">
+    <div id="viewer" class="viewer">
+      <img id="photo" alt="A photograph from somewhere on Earth" draggable="false">
+      <div id="loading" class="loading"><div class="compass"><span></span></div><p id="loading-text">Scouting a location…</p></div>
+    </div>
+
+    <header class="hud">
+      <div class="hud-cell"><span class="hud-label">Plate</span><span class="hud-value"><b id="round-num">1</b>/5</span></div>
+      <div class="hud-cell"><span class="hud-label">Tally</span><span class="hud-value" id="total-score">0</span></div>
+      <div class="hud-cell hud-timer" id="timer-cell" hidden><span class="hud-label">Clock</span><span class="hud-value" id="timer">1:00</span></div>
+    </header>
+
+    <div class="viewer-tools">
+      <button class="tool" id="zoom-in" title="Zoom in (+)">+</button>
+      <button class="tool" id="zoom-out" title="Zoom out (−)">−</button>
+      <button class="tool" id="zoom-reset" title="Reset view (0)">⟲</button>
+      <button class="tool" id="skip" title="Skip this photo (S) — no penalty">Skip</button>
+    </div>
+
+    <p class="credit" id="credit"></p>
+
+    <aside class="guess-card" id="guess-card">
+      <div class="guess-card-head">
+        <span>Plot your guess</span>
+        <button class="tool tool-sm" id="pin-map" title="Keep map open">📌</button>
+      </div>
+      <div id="guess-map" class="guess-map"></div>
+      <button class="btn btn-red" id="guess-btn" disabled>Place a pin on the map</button>
+    </aside>
+  </section>
+
+  <!-- Round result -->
+  <section id="screen-result" class="screen">
+    <div id="result-map" class="result-map"></div>
+    <div class="result-panel">
+      <p class="kicker" id="result-kicker">Plate 1 of 5</p>
+      <h2 class="result-distance"><span id="result-distance">0</span><small id="result-unit">km</small></h2>
+      <p class="result-sub" id="result-sub">from the true location</p>
+      <div class="meter"><div class="meter-fill" id="meter-fill"></div></div>
+      <p class="result-points"><b id="result-points">0</b> / 5 000 points</p>
+      <div class="result-photo">
+        <img id="result-thumb" alt="">
+        <div>
+          <p class="result-title" id="result-title"></p>
+          <a id="result-link" target="_blank" rel="noopener">View on Wikimedia Commons ↗</a>
+        </div>
+      </div>
+      <button class="btn btn-ink" id="next-btn">Next plate →</button>
+    </div>
+  </section>
+
+  <!-- Final -->
+  <section id="screen-final" class="screen">
+    <div id="final-map" class="result-map"></div>
+    <div class="result-panel final-panel">
+      <p class="kicker">Expedition complete</p>
+      <h2 class="result-distance"><span id="final-score">0</span><small>pts</small></h2>
+      <p class="result-sub" id="final-rank"></p>
+      <ol class="final-list" id="final-list"></ol>
+      <div class="final-actions">
+        <button class="btn btn-ink" id="again-btn">New expedition</button>
+        <button class="btn btn-ghost" id="menu-btn">Back to title</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="seeds.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
