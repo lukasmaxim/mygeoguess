@@ -13,50 +13,21 @@
 <body>
   <div class="grain" aria-hidden="true"></div>
 
-  <!-- Title -->
+  <!-- Title + setup -->
   <section id="screen-menu" class="screen active">
     <div class="menu-sheet">
       <div class="stamp" aria-hidden="true">FIELD<br>No.&nbsp;<span id="field-no">001</span></div>
       <p class="kicker">A field guide to getting lost</p>
       <h1 class="title">Plot<em>ted</em></h1>
-      <p class="lede">You are dropped beside a stranger's photograph. Read the light, the road, the roofs, the weeds. Then put a pin where you think the camera stood.</p>
-
-      <form id="setup" class="setup">
-        <fieldset>
-          <legend>Survey area</legend>
-          <div class="chips" role="radiogroup">
-            <label><input type="radio" name="region" value="world" checked><span>World</span></label>
-            <label><input type="radio" name="region" value="europe"><span>Europe</span></label>
-            <label><input type="radio" name="region" value="americas"><span>Americas</span></label>
-            <label><input type="radio" name="region" value="asia"><span>Asia</span></label>
-            <label><input type="radio" name="region" value="africa"><span>Africa</span></label>
-            <label><input type="radio" name="region" value="oceania"><span>Oceania</span></label>
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>Time per plate</legend>
-          <div class="chips" role="radiogroup">
-            <label><input type="radio" name="time" value="0" checked><span>Unhurried</span></label>
-            <label><input type="radio" name="time" value="120"><span>2 min</span></label>
-            <label><input type="radio" name="time" value="60"><span>1 min</span></label>
-            <label><input type="radio" name="time" value="20"><span>20 s</span></label>
-          </div>
-        </fieldset>
-        <button type="submit" class="btn btn-ink">Begin expedition <span aria-hidden="true">→</span></button>
-      </form>
-
+      <p class="lede">You are dropped somewhere on Earth. Read the light, the road, the roofs, the weeds. Then put a pin where you think you stand.</p>
       <dl class="ledger">
-        <div><dt>Plates</dt><dd>5</dd></div>
-        <div><dt>Max score</dt><dd>25 000</dd></div>
-        <div><dt>Your best</dt><dd id="best-score">—</dd></div>
+        <div><dt>Plates</dt><dd id="ledger-rounds">5</dd></div>
+        <div><dt>Max score</dt><dd id="ledger-max">25 000</dd></div>
+        <div><dt>Best, this setup</dt><dd id="best-score">—</dd></div>
       </dl>
-      <p class="fineprint">Photographs from Wikimedia Commons contributors. Maps © OpenStreetMap contributors.</p>
-    </div>
-    <div class="menu-globe" aria-hidden="true">
-      <svg viewBox="0 0 400 400">
-        <defs>
-          <clipPath id="g"><circle cx="200" cy="200" r="170"/></clipPath>
-        </defs>
+      <p class="fineprint">Imagery © its contributors via the selected sources. Maps © OpenStreetMap contributors.</p>
+      <svg class="menu-globe" viewBox="0 0 400 400" aria-hidden="true">
+        <defs><clipPath id="g"><circle cx="200" cy="200" r="170"/></clipPath></defs>
         <circle cx="200" cy="200" r="170" class="globe-fill"/>
         <g clip-path="url(#g)" class="globe-lines">
           <ellipse cx="200" cy="200" rx="170" ry="30"/><ellipse cx="200" cy="200" rx="170" ry="90"/>
@@ -67,17 +38,61 @@
         <g class="globe-pin"><path d="M262 118c0-12 9-21 21-21s21 9 21 21c0 16-21 38-21 38s-21-22-21-38z"/><circle cx="283" cy="118" r="7"/></g>
       </svg>
     </div>
+
+    <form id="setup" class="plan">
+      <p class="kicker">Expedition plan</p>
+      <fieldset>
+        <legend>Imagery sources <button type="button" class="linkish" id="keys-open">API keys</button></legend>
+        <div class="chips" id="chips-sources"></div>
+        <p class="hint" id="sources-hint"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Survey area</legend>
+        <div class="chips" id="chips-region"></div>
+      </fieldset>
+      <div class="plan-row">
+        <fieldset>
+          <legend>Plates</legend>
+          <div class="chips" id="chips-rounds"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Time per plate</legend>
+          <div class="chips" id="chips-time"></div>
+        </fieldset>
+      </div>
+      <fieldset>
+        <legend>Movement</legend>
+        <div class="chips" id="chips-movement"></div>
+        <p class="hint" id="movement-hint"></p>
+      </fieldset>
+      <div class="plan-actions">
+        <button type="submit" class="btn btn-ink" id="start-btn">Begin expedition <span aria-hidden="true">→</span></button>
+        <button type="button" class="linkish" id="share-btn">Copy setup link</button>
+      </div>
+    </form>
   </section>
+
+  <dialog id="keys-dialog" class="keys-dialog">
+    <form method="dialog" id="keys-form">
+      <p class="kicker">API keys</p>
+      <p class="hint">Keys stay in this browser's local storage. They are sent only to their own provider.</p>
+      <div id="keys-fields"></div>
+      <div class="plan-actions">
+        <button class="btn btn-ink" value="save">Save keys</button>
+        <button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Play -->
   <section id="screen-game" class="screen">
     <div id="viewer" class="viewer">
-      <img id="photo" alt="A photograph from somewhere on Earth" draggable="false">
+      <div id="view-host" class="view-host"></div>
       <div id="loading" class="loading"><div class="compass"><span></span></div><p id="loading-text">Scouting a location…</p></div>
     </div>
 
     <header class="hud">
-      <div class="hud-cell"><span class="hud-label">Plate</span><span class="hud-value"><b id="round-num">1</b>/5</span></div>
+      <div class="hud-cell"><span class="hud-label">Plate</span><span class="hud-value"><b id="round-num">1</b>/<span id="round-total">5</span></span></div>
       <div class="hud-cell"><span class="hud-label">Tally</span><span class="hud-value" id="total-score">0</span></div>
       <div class="hud-cell hud-timer" id="timer-cell" hidden><span class="hud-label">Clock</span><span class="hud-value" id="timer">1:00</span></div>
     </header>
@@ -85,8 +100,8 @@
     <div class="viewer-tools">
       <button class="tool" id="zoom-in" title="Zoom in (+)">+</button>
       <button class="tool" id="zoom-out" title="Zoom out (−)">−</button>
-      <button class="tool" id="zoom-reset" title="Reset view (0)">⟲</button>
-      <button class="tool" id="skip" title="Skip this photo (S) — no penalty">Skip</button>
+      <button class="tool" id="zoom-reset" title="Back to start (0)">⟲</button>
+      <button class="tool" id="skip" title="Skip this location (S) — no penalty">Skip</button>
     </div>
 
     <p class="credit" id="credit"></p>
@@ -94,7 +109,7 @@
     <aside class="guess-card" id="guess-card">
       <div class="guess-card-head">
         <span>Plot your guess</span>
-        <button class="tool tool-sm" id="pin-map" title="Keep map open">📌</button>
+        <button class="tool tool-sm" id="pin-map" title="Keep map open (M)">📌</button>
       </div>
       <div id="guess-map" class="guess-map"></div>
       <button class="btn btn-red" id="guess-btn" disabled>Place a pin on the map</button>
@@ -113,8 +128,9 @@
       <div class="result-photo">
         <img id="result-thumb" alt="">
         <div>
+          <p class="result-source" id="result-source"></p>
           <p class="result-title" id="result-title"></p>
-          <a id="result-link" target="_blank" rel="noopener">View on Wikimedia Commons ↗</a>
+          <a id="result-link" target="_blank" rel="noopener"></a>
         </div>
       </div>
       <button class="btn btn-ink" id="next-btn">Next plate →</button>
@@ -130,14 +146,13 @@
       <p class="result-sub" id="final-rank"></p>
       <ol class="final-list" id="final-list"></ol>
       <div class="final-actions">
-        <button class="btn btn-ink" id="again-btn">New expedition</button>
-        <button class="btn btn-ghost" id="menu-btn">Back to title</button>
+        <button class="btn btn-ink" id="again-btn">Same setup again</button>
+        <button class="btn btn-ghost" id="menu-btn">Change setup</button>
       </div>
     </div>
   </section>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="seeds.js"></script>
-  <script src="game.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

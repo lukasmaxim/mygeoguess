@@ -1,5 +1,5 @@
-// Search centres for photo lookups: [lat, lon, region]. Each round jitters one of these.
-window.SEEDS = [
+// Search centres for location lookups: [lat, lon, region]. Each lookup jitters one of these.
+export const SEEDS = [
   // Europe
   [64.15, -21.94, "europe"], [65.68, -18.09, "europe"], [63.43, 10.39, "europe"], [60.39, 5.32, "europe"],
   [68.23, 14.56, "europe"], [59.33, 18.07, "europe"], [61.5, 23.76, "europe"], [65.01, 25.47, "europe"],
