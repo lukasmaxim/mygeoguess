@@ -253,6 +253,8 @@ async function findLocation() {
         loc = await source.find({ ...randomPoint(region), used, key });
       } catch (e) {
         if (e.fatal) { state.failed.set(id, e.message); break; }
+        // Commons rate-limits bursts; pause before the next attempt.
+        if (e.status === 429) await new Promise((r) => setTimeout(r, 2000));
         continue;
       }
       if (loc && !used(loc.id)) {
