@@ -2,7 +2,12 @@
 
 A browser geography-guessing game. Each round drops you somewhere on Earth; you pin where you think you are.
 
-Run: `python3 -m http.server 8765`, then open http://localhost:8765.
+Run: `python3 -m http.server 8765 --bind 127.0.0.1`, then open http://localhost:8765.
+Bind to localhost: the folder holds `config.local.js` with API keys.
+
+Start at login (macOS): copy `launchd/com.plotted.server.plist` to `~/Library/LaunchAgents/`, then
+`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.plotted.server.plist`.
+Stop it with `launchctl bootout gui/$(id -u)/com.plotted.server`.
 
 ## Imagery sources
 
