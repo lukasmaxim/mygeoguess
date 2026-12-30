@@ -4,7 +4,9 @@ import { mountPhoto } from "../viewers/photo.js";
 const API = "https://commons.wikimedia.org/w/api.php?";
 
 // Commons titles and categories: reject indoor, close-up and non-place shots; require an outdoor-place hint.
-const BAD = /\b(maps?|karte|carte|plan|logo|flag|coat of arms|wappen|diagram|chart|interiors?|inside|indoors?|museums?|exhibits?|exhibitions?|collections?|paintings?|portraits?|drawings?|sketch|engraving|postcards?|documents?|scan|inscriptions?|plaques?|graves?|tombs?|details?|close-?up|macro|insects?|birds?|flowers?|statues?|sculptures?|busts?|reliefs?|showcases?|vitrines?|altar|organ|stained|ceiling|fresco|icons?|food|dishes|people|animals|speaking|speech|conferences?|rally|concerts?|players?|females?|males?|men|women|writers|politicians|actors|musicians|athletes|species|genus|plants?|fungi|events?|vehicles|trains?|locomotives?|aircraft|ships?|awards?|ceremony|ISS\d+|view of earth|astronaut)\b/i;
+const BAD = /\b(maps?|karte|carte|plan|logo|flag|coat of arms|wappen|diagram|chart|interiors?|inside|indoors?|museums?|exhibits?|exhibitions?|collections?|paintings?|portraits?|drawings?|sketch|engraving|postcards?|documents?|scan|inscriptions?|plaques?|graves?|tombs?|details?|close-?up|macro|insects?|birds?|flowers?|statues?|sculptures?|busts?|reliefs?|showcases?|vitrines?|altar|organ|stained|ceiling|fresco|icons?|food|dishes|people|animals|speaking|speech|conferences?|rally|concerts?|players?|females?|males?|men|women|writers|politicians|actors|musicians|athletes|species|genus|plants?|fungi|events?|vehicles|trains?|locomotives?|aircraft|ships?|awards?|ceremony|ISS\d+|view of earth|astronaut|protest(s|ers?)?|demonstrations?|riots?|tear gas|murals?|artworks?|stores?|guns?|weapons?|crypts?|cripta|lobb(y|ies)|staircases?|escalators?|corridors?|rooms?|int[ée]rieurs?|innenraum|innenansicht|museo|mus[ée]e|museu|muzeum)\b/i;
+// Maintenance and heritage-list categories say nothing about the view, but contain hint words ("Information field template", "Listed buildings in ...").
+const NOISE = /information field template|listed buildings|taken with|uploaded (with|via)|reviewed by|flickr stream/i;
 const OUTDOOR = /\b(streets?|roads?|avenues?|highways?|lanes?|views?|landscapes?|villages?|towns?|cit(y|ies)scapes?|skylines?|rivers?|lakes?|beach(es)?|coast(s|lines?)?|mountains?|hills?|valleys?|bridges?|squares?|parks?|buildings|houses|exteriors?|neighbou?rhoods?|districts?|countryside|panoramas?|panoramio|aerial|mapillary|geograph|fields?|forests?|harbou?rs?|ports?)\b/i;
 const STREET_LEVEL = /\b(mapillary|geograph|panoramio|streets?|roads?|avenues?|lanes?)\b/i;
 
@@ -13,7 +15,8 @@ function acceptable(p) {
   if (!ii || !p.coordinates?.[0] || ii.mime !== "image/jpeg" || ii.width < 1200) return false;
   const ratio = ii.width / ii.height;
   if (ratio < 1.25 || ratio > 2.4) return false;
-  const text = `${p.title} | ${(ii.extmetadata?.Categories?.value || "").replace(/_/g, " ")}`;
+  const categories = (ii.extmetadata?.Categories?.value || "").replace(/_/g, " ").split("|").filter((c) => !NOISE.test(c));
+  const text = [p.title, ...categories].join(" | ");
   return !BAD.test(text) && OUTDOOR.test(text);
 }
 
